@@ -1,6 +1,6 @@
 Key steps explained briefly
 
-## Import
+** Import
 
 Import your data with a subfunction
 
@@ -14,7 +14,7 @@ CUSTOM{i}.lambda = data(:,1);
 CUSTOM{i}.melatonin = data(:,2);
 ```
 
-## Parameters
+** Parameters
 
 The model fitting can be looped through these, so that you can do sensitivity analysis on how for example different normalization, weighing and transformation methods effect the model fits. For example `LOGARITHMIC` fit would need to be defined (more natural choice for photoreception), as current version only works for linear responses. 
 
@@ -34,7 +34,7 @@ And how a simple nomogram fits differently to same data in LOG and in LIN domain
 
 ![Init fit](https://github.com/petteriTeikari/quick_pooling/blob/master/images_biblio/allDatLinAndLog_public.png "Init fit")
 
-## Normalization
+** Normalization
 
 The default normalization to use the full range between 0 and 1, not much work put on this part, and you can add some fancy stuff here if you want.
 
@@ -47,13 +47,13 @@ elseif strcmp(normalize_method, 'nonneg_maxnorm')
         max_v = nanmax(y);
         y = y / max_v;       
 ```
-## FIT
+** FIT
 
 This part is a bit patchy with too many levels of wrappers
 
 Basically `fit_model_to_melatonin_wrapper` calls `fit_QuickPooling_simple_v2018`, which calls again ` fit_mixedModelsForMelatonin`, that finally calls the "main" pooling model `poolingModel_main` (these could be combined later)
 
-### MAIN FUNCTION
+*** MAIN FUNCTION
 
 Here we define first, the coefficients to be optimized:
 
@@ -102,6 +102,8 @@ elseif strcmp(mode, 'opponent_(+L-M)-S') %  Woelders et al. (2018)
 end
 ```
 
+*** Cost function
+
 The actual function that we are try to optimize is the defined in the `poolingModel_function.m`, that in practice generates at each iteration of the optimizer (e.g. `fmincon`), the composite function from the action spectra ("basis functions" in a way)
 
 ```matlab
@@ -116,5 +118,42 @@ actSpectra = define_actionSpectra(lambda_nomo, peak, group, templates, callFrom)
 % TODO! You could do debug plot here to make sure that
 % actSpectra are indeed in LOG/LINEAR with OCULAR MEDIA
 % correction
+
 f = @(x) poolingModel_function(x, lambda, y, weights_for_fit, mode, statParam, output, actSpectra, options);
+
 ```
+And then you might get better behavior with trying different algorithms for the optimization instead of `interior-point` used by default
+
+```matlab
+optimOpt = optimset(optimOpt, 'Algorithm', 'interior-point');
+[x, fval, exitflag, output_struct] = fmincon(f,x0,A,b,Aeq,beq,lb,ub,nonlcon,optimOpt);
+```
+
+And then in `calc_fitStats()` you can define the final metric used for optimization if you are not happy with the current choice of sum of squared errors that are either weighed or not with inverse of variance.
+
+```matlab
+% Value to be minized
+out = SS_err_norm;
+```
+
+*** Output
+
+Outputs are wrapped inside a structure that can be then plotted or saved to a .csv file
+
+```matlab
+fit_out.spec = spec;
+fit_out.points = points;
+fit_out.stats_out = stats_out;
+fit_out.actSpectra = actSpectra;
+
+fit_out.final_x = final_x;
+fit_out.x0_names = x0_names;
+fit_out.fval = fval;
+fit_out.output_struct = output_struct;
+fit_out.statParam = statParam;
+fit_out.fit_stats = fit_stats;
+```
+
+** Visualize
+
+Fits are then visualized in `visualize_pooling_models_for_CUSTOM()` and the data points are saved in .csv file that are then visualized better using `R` and `ggplot2`
