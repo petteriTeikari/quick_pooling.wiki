@@ -1,0 +1,120 @@
+Key steps explained briefly
+
+## Import
+
+Import your data with a subfunction
+
+```matlab
+[CUSTOM, CUSTOM_HEADERS, CUSTOM_META] = import_custom_data(path_Data); 
+
+Not the most general structure field names, so you need to change these if you want to play with your own data, and add the third column if your data for example comes with variance / standard deviation
+
+```matlab
+CUSTOM{i}.lambda = data(:,1);
+CUSTOM{i}.melatonin = data(:,2);
+```
+
+## Parameters
+
+The model fitting can be looped through these, so that you can do sensitivity analysis on how for example different normalization, weighing and transformation methods effect the model fits. For example `LOGARITHMIC` fit would need to be defined (more natural choice for photoreception), as current version only works for linear responses. 
+
+```matlab
+% Parameters
+normalize_method = {'nonneg_maxnorm'}; % raw
+model_strings = {'simple'; 'opponent_(L-M)'; 'opponent_(M+L)-S'; 'opponent_(+L-M)-S'}; % {'opponent_(+L-M)-S'};
+error_for_fit_string = 'variance_relative'; % 'variance_relative'; % ; % 'variance_relative';
+fit_domain = 'lin';  
+```
+
+For example the logarithmic fitting emphasized by Russell G. Foster at [Velux Daylighting Symposium in 2011](http://thedaylightsite.com/symposium/2011-2/programme/), in Lausanne.
+
+![Init fit](https://github.com/petteriTeikari/quick_pooling/blob/master/images_biblio/pt_20110504_032.jpg "Init fit")
+
+And how a simple nomogram fits differently to same data in LOG and in LIN domain:
+
+![Init fit](https://github.com/petteriTeikari/quick_pooling/blob/master/images_biblio/allDatLinAndLog_public.png "Init fit")
+
+## Normalization
+
+The default normalization to use the full range between 0 and 1, not much work put on this part, and you can add some fancy stuff here if you want.
+
+```matlab
+elseif strcmp(normalize_method, 'nonneg_maxnorm')
+        normStr = 'Non-negative_normToUnity';
+        
+        min_v = nanmin(y);
+        y = y - min_v;
+        max_v = nanmax(y);
+        y = y / max_v;       
+```
+## FIT
+
+This part is a bit patchy with too many levels of wrappers
+
+Basically `fit_model_to_melatonin_wrapper` calls `fit_QuickPooling_simple_v2018`, which calls again ` fit_mixedModelsForMelatonin`, that finally calls the "main" pooling model `poolingModel_main` (these could be combined later)
+
+### MAIN FUNCTION
+
+Here we define first, the coefficients to be optimized:
+
+```matlab
+% initial values
+m0      = contr(1);
+c0      = contr(2);
+r0      = contr(3);
+k1      = comb_k(1);
+k2      = comb_k(2);
+inhMWS  = oppon(4);
+fB0     = oppon(1);
+fD0     = oppon(2);
+fE0     = oppon(3);                
+dens_M  = densit(1);
+dens_C  = densit(2);
+dens_CS = densit(3);
+dens_R  = densit(4);      
+
+% Parameter that can be changed during optimization
+x0 = [m0; c0; r0; k1; k2; inhMWS; fB0; fD0; fE0; dens_R; dens_C; dens_CS; dens_M];
+x0_names = {'m0'; 'c0'; 'r0'; 'k1'; 'k2'; 'inhMWS'; 'fB0'; 'fD0'; 'fE0'; 'dens_R'; 'dens_C'; 'dens_CS'; 'dens_M'};        
+```
+
+It is easier to structure the code so that all these are pushed to the optimizer but you can later set upper bound (`ub`) and lower bound (`lb`) to be the same the constrain that coefficient to be fixed
+
+For example it is easier to keep the optical densities the same to limit the free parameters and reduce overfitting while physiologically speaking the pigment will bleached during light exposure reducing the optical density (and making the nomogram narrower compared to high optical density)
+
+```matlab
+% MANIPULATE THESE if you want to CONSTRAIN some variables
+% We are defining the free parameters for AIC, from these
+% automatically, so we do not want to keep the opponent model
+% parameters non-fixed
+if strcmp(mode, 'simple') % no opponency
+    lb = [0.0; 0.03; 0.1; 1.0; 10.0; 1; 1.5; 1.5; 1.25; 0.40; 0.38; 0.30; dens_M]; % lower bounds for x0 variables
+    ub = [1.5; 1.12; 1.5; 1.0; 10.0; 1; 1.5; 1.5; 1.25; 0.40; 0.38; 0.30; dens_M]; % upper bounds for x0 variables                          
+elseif strcmp(mode, 'opponent_(L-M)') % Kurtenbach et al. (1999) 
+    lb = [0.0; 0.03; 0.1; 1.0; 10.0; 1; 1.5; 0.0; 0.00; 0.40; 0.38; 0.30; dens_M]; % lower bounds for x0 variables
+    ub = [1.5; 1.12; 1.5; 1.0; 10.0; 1; 1.5; 1.5; 1.25; 0.40; 0.38; 0.30; dens_M]; % upper bounds for x0 variables                          
+elseif strcmp(mode, 'opponent_(M+L)-S') % Spitschan et al. (2014)
+    lb = [0.0; 0.03; 0.1; 1.0; 10.0; 1; 0; 0.0; 0.00; 0.40; 0.38; 0.30; dens_M]; % lower bounds for x0 variables
+    ub = [1.5; 1.12; 1.5; 1.0; 10.0; 1; 1.5; 1.5; 1.25; 0.40; 0.38; 0.30; dens_M]; % upper bounds for x0 variables                          
+elseif strcmp(mode, 'opponent_(+L-M)-S') %  Woelders et al. (2018)
+    lb = [0.0; 0.03; 0.1; 1.0; 10.0; 0; 0.0; 0.0; 0.00; 0.40; 0.38; 0.30; dens_M]; % lower bounds for x0 variables
+    ub = [1.5; 1.12; 1.5; 1.0; 10.0; 1.5; 1.5; 1.5; 1.25; 0.40; 0.38; 0.30; dens_M]; % upper bounds for x0 variables                          
+end
+```
+
+The actual function that we are try to optimize is the defined in the `poolingModel_function.m`, that in practice generates at each iteration of the optimizer (e.g. `fmincon`), the composite function from the action spectra ("basis functions" in a way)
+
+```matlab
+% define the action spectra used in the optimization procedure
+callFrom = 'poolingModel';            
+[peak, templates] = poolingModel_defineNeededSpectra(mode, group, linLog, options);
+xLims = peak{1}.nomogInputs{7};
+xRes = peak{1}.nomogInputs{6};
+lambda_nomo = (xLims(1):xRes:xLims(2))';
+actSpectra = define_actionSpectra(lambda_nomo, peak, group, templates, callFrom);
+
+% TODO! You could do debug plot here to make sure that
+% actSpectra are indeed in LOG/LINEAR with OCULAR MEDIA
+% correction
+f = @(x) poolingModel_function(x, lambda, y, weights_for_fit, mode, statParam, output, actSpectra, options);
+```
