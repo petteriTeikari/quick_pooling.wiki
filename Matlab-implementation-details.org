@@ -6,6 +6,7 @@ Import your data with a subfunction
 
 ```matlab
 [CUSTOM, CUSTOM_HEADERS, CUSTOM_META] = import_custom_data(path_Data); 
+```
 
 Not the most general structure field names, so you need to change these if you want to play with your own data, and add the third column if your data for example comes with variance / standard deviation
 
