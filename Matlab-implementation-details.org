@@ -16,7 +16,7 @@ CUSTOM{i}.melatonin = data(:,2);
 
 ** Parameters
 
-The model fitting can be looped through these, so that you can do sensitivity analysis on how for example different normalization, weighing and transformation methods effect the model fits. For example `LOGARITHMIC` fit would need to be defined (more natural choice for photoreception), as current version only works for linear responses. 
+The model fitting can be looped through these, so that you can do sensitivity analysis on how for example different normalization, weighing and transformation methods effect the model fits. For example =LOGARITHMIC= fit would need to be defined (more natural choice for photoreception), as current version only works for linear responses. 
 
 ```matlab
 % Parameters
@@ -26,13 +26,13 @@ error_for_fit_string = 'variance_relative'; % 'variance_relative'; % ; % 'varian
 fit_domain = 'lin';  
 ```
 
-For example the logarithmic fitting emphasized by Russell G. Foster at [Velux Daylighting Symposium in 2011](http://thedaylightsite.com/symposium/2011-2/programme/), in Lausanne.
+For example the logarithmic fitting emphasized by Russell G. Foster at [[http://thedaylightsite.com/symposium/2011-2/programme/][Velux Daylighting Symposium in 2011]]
 
-![Init fit](https://github.com/petteriTeikari/quick_pooling/blob/master/images_biblio/pt_20110504_032.jpg "Init fit")
+[[https://github.com/petteriTeikari/quick_pooling/blob/master/images_biblio/pt_20110504_032.jpg]]
 
 And how a simple nomogram fits differently to same data in LOG and in LIN domain:
 
-![Init fit](https://github.com/petteriTeikari/quick_pooling/blob/master/images_biblio/allDatLinAndLog_public.png "Init fit")
+[[https://github.com/petteriTeikari/quick_pooling/blob/master/images_biblio/allDatLinAndLog_public.png]]
 
 ** Normalization
 
@@ -51,7 +51,7 @@ elseif strcmp(normalize_method, 'nonneg_maxnorm')
 
 This part is a bit patchy with too many levels of wrappers
 
-Basically `fit_model_to_melatonin_wrapper` calls `fit_QuickPooling_simple_v2018`, which calls again ` fit_mixedModelsForMelatonin`, that finally calls the "main" pooling model `poolingModel_main` (these could be combined later)
+Basically =fit_model_to_melatonin_wrapper= calls =fit_QuickPooling_simple_v2018=, which calls again = fit_mixedModelsForMelatonin=, that finally calls the "main" pooling model =poolingModel_main= (these could be combined later)
 
 *** MAIN FUNCTION
 
@@ -78,7 +78,7 @@ x0 = [m0; c0; r0; k1; k2; inhMWS; fB0; fD0; fE0; dens_R; dens_C; dens_CS; dens_M
 x0_names = {'m0'; 'c0'; 'r0'; 'k1'; 'k2'; 'inhMWS'; 'fB0'; 'fD0'; 'fE0'; 'dens_R'; 'dens_C'; 'dens_CS'; 'dens_M'};        
 ```
 
-It is easier to structure the code so that all these are pushed to the optimizer but you can later set upper bound (`ub`) and lower bound (`lb`) to be the same the constrain that coefficient to be fixed
+It is easier to structure the code so that all these are pushed to the optimizer but you can later set upper bound (=ub=) and lower bound (=lb=) to be the same the constrain that coefficient to be fixed
 
 For example it is easier to keep the optical densities the same to limit the free parameters and reduce overfitting while physiologically speaking the pigment will bleached during light exposure reducing the optical density (and making the nomogram narrower compared to high optical density)
 
@@ -104,7 +104,7 @@ end
 
 *** Cost function
 
-The actual function that we are try to optimize is the defined in the `poolingModel_function.m`, that in practice generates at each iteration of the optimizer (e.g. `fmincon`), the composite function from the action spectra ("basis functions" in a way)
+The actual function that we are try to optimize is the defined in the =poolingModel_function.m=, that in practice generates at each iteration of the optimizer (e.g. =fmincon=), the composite function from the action spectra ("basis functions" in a way)
 
 ```matlab
 % define the action spectra used in the optimization procedure
@@ -122,14 +122,14 @@ actSpectra = define_actionSpectra(lambda_nomo, peak, group, templates, callFrom)
 f = @(x) poolingModel_function(x, lambda, y, weights_for_fit, mode, statParam, output, actSpectra, options);
 
 ```
-And then you might get better behavior with trying different algorithms for the optimization instead of `interior-point` used by default
+And then you might get better behavior with trying different algorithms for the optimization instead of =interior-point= used by default
 
 ```matlab
 optimOpt = optimset(optimOpt, 'Algorithm', 'interior-point');
 [x, fval, exitflag, output_struct] = fmincon(f,x0,A,b,Aeq,beq,lb,ub,nonlcon,optimOpt);
 ```
 
-And then in `calc_fitStats()` you can define the final metric used for optimization if you are not happy with the current choice of sum of squared errors that are either weighed or not with inverse of variance.
+And then in =calc_fitStats()= you can define the final metric used for optimization if you are not happy with the current choice of sum of squared errors that are either weighed or not with inverse of variance.
 
 ```matlab
 % Value to be minized
@@ -156,4 +156,4 @@ fit_out.fit_stats = fit_stats;
 
 ** Visualize
 
-Fits are then visualized in `visualize_pooling_models_for_CUSTOM()` and the data points are saved in .csv file that are then visualized better using `R` and `ggplot2`
+Fits are then visualized in =visualize_pooling_models_for_CUSTOM()= and the data points are saved in .csv file that are then visualized better using =R= and =ggplot2=
