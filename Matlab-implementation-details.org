@@ -130,6 +130,13 @@ optimOpt = optimset(optimOpt, 'Algorithm', 'interior-point');
 [x, fval, exitflag, output_struct] = fmincon(f,x0,A,b,Aeq,beq,lb,ub,nonlcon,optimOpt);
 ```
 
+You should not here that it is hard to get *confidence intervals* out of =fmincon=, so you could optimize this actually using =lsqcurvefit=
+
+*TODO!*
+[[https://uk.mathworks.com/matlabcentral/answers/139728-how-to-get-confidence-interval-with-fmincon-optimization][How to get 'confidence interval' with fmincon optimization]]
+/The fmincon function does not return covariance matrices on the parameters it optimises,/
+/ so you cannot calculate confidence intervals on those estimates. / 
+
 And then in =calc_fitStats()= you can define the final metric used for optimization if you are not happy with the current choice of sum of squared errors that are either weighed or not with inverse of variance.
 
 ```matlab
