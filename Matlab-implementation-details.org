@@ -139,6 +139,8 @@ out = SS_err_norm;
 
 *** Models
 
+All the opponent models are defined in same manner initially in =poolingModel_function.m=
+
 ```matlab
 %% COMBINATION MODELS
     
@@ -155,6 +157,55 @@ elseif strcmp(mode, 'opponent_(M+L)-S') == 1 % Spitschan et al. (2014)
     
 elseif strcmp(mode, 'opponent_(+L-M)-S') == 1 % Woelders et al. (2018)
     Sfit = ( OPN4 + ( (C + R + Opp).^(1/x(4)) ).^x(5)  ) .^(1/x(5));
+```
+
+With the =Opp= term being naturally slightly different. But if you feel like defining the terms different, you can define additional cases (=elseif=) here and test "easily" how does that change the fit result:
+
+```matlab
+% Opponent term, from  Spitschan et al. (2014)
+% https://dx.doi.org/10.1073/pnas.1400942111
+% LWS+MWS - x*SWS
+if strcmp(mode, 'opponent_(M+L)-S')
+    Opp = (x(8) .* abs(x(9).*(LWS+MWS) - (x(7) .* SWS))) .^ x(4);
+    
+% Opponent term, from  Woelders et al. (2018)
+% https://doi.org/10.1073/pnas.1716281115
+% L - x1*M - x2*S
+elseif strcmp(mode, 'opponent_(+L-M)-S')
+    Opp = (x(8) .* abs(x(9).*LWS - (x(6) .* MWS) - (x(7) .* SWS))) .^ x(4);
+
+% Opponent term, from Kurtenbach et al. (1999) 
+% http://dx.doi.org/10.1364/JOSAA.16.001541
+% LWS - x*MWS    
+else % strcmp(mode, 'opponent_(L-M)')
+    Opp = (x(8) .* abs(LWS - (x(9) .* MWS))) .^ x(4);
+end
+```
+
+Note now that the number of free parameters (=K= in =calc_fitStats.m=) is defined by the function =defineNoFreeParameters.m= simply comparing the number of parameters in the =ub= and =lb= that are not the same.
+
+See the excellent discussion in [[https://doi.org/10.1016/j.visres.2009.10.012][McDougal and Gamlin, 2010]] about the coefficients and trying to limit the number of free parameters. Note that the melatonin suppression data from [[https://doi.org/10.1523/JNEUROSCI.21-16-06405.2001][Brainard et al. 2001]] "only" have 9 data points which is a huge number for spectral study of melatonin suppression, but very limited in terms of having a good estimate of the underlying photoreceptor contributions (compare for example to the raw microspectrometric data used by [[https://www.ncbi.nlm.nih.gov/pubmed/11016572][Govardovskii et al. 2000]]) for their nomogram template fitting. In other words, you might be very easily just overfitting the data.
+
+Now for example the model implementation for [[https://doi.org/10.1073/pnas.1716281115][Woelders et al. 2018]] that performs the best qualitatively for melatonin suppression data has *7 free* parameters using the exponent =k1= and =k2= values set fixed by [[https://doi.org/10.1016/j.visres.2009.10.012][McDougal and Gamlin, 2010]]. 
+
+Later in the *R visualization* part of this repository, the Akaike Information Criterion (AIC) should penalize (like does the Bayesian Information Criterion, BIC) for the "excessive use" of free parameters and aid you in selecting the best model. See the file [[https://github.com/petteriTeikari/quick_pooling/blob/master/R_code/plot_subfunctions.R][plot_subfunctions.R]] for details under the function `recompute.fit.stats`
+
+```R
+recompute.fit.stats = function(stat_in, n, K, y_in, y_fit, error, w)
+  # We need to compute the BIC, AIC "by hand" as R has many functions if we would
+  # have created the model in R, but now our model was defined in Matlab
+  # n = number of data points (observations)
+  # K = was the number of free parameters
+  # w = weights used when fitting the model
+
+  df.ll = K + 1
+
+  # BIC
+  bic = -2 * ll + log(n) * df.ll
+  
+  # AIC
+  aic = -2 * ll + 2 * df.ll
+
 ```
 
 *** Output
