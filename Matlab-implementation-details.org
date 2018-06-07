@@ -137,6 +137,26 @@ And then in =calc_fitStats()= you can define the final metric used for optimizat
 out = SS_err_norm;
 ```
 
+*** Models
+
+```matlab
+%% COMBINATION MODELS
+    
+if strcmp(mode, 'simple') == 1
+    % Combine the 3 above defined terms - ORIGINAL VERSION
+    Sfit = ( OPN4 + ( (C + R).^(1/x(4)) ).^x(5)  ) .^(1/x(5));                         
+    
+elseif strcmp(mode, 'opponent_(L-M)') == 1 % from Kurtenbach et al. (1999)   
+    % add spectral opponency and S-cone contribution
+    Sfit = ( OPN4 + ( (C + R + Opp).^(1/x(4)) ).^x(5)  ) .^(1/x(5));                  
+    
+elseif strcmp(mode, 'opponent_(M+L)-S') == 1 % Spitschan et al. (2014)
+    Sfit = ( OPN4 + ( (C + R + Opp).^(1/x(4)) ).^x(5)  ) .^(1/x(5));
+    
+elseif strcmp(mode, 'opponent_(+L-M)-S') == 1 % Woelders et al. (2018)
+    Sfit = ( OPN4 + ( (C + R + Opp).^(1/x(4)) ).^x(5)  ) .^(1/x(5));
+```
+
 *** Output
 
 Outputs are wrapped inside a structure that can be then plotted or saved to a .csv file
